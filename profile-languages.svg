@@ -3,11 +3,11 @@
 <rect x=".5" y=".5" width="389" height="154" rx="8" fill="#ffffff" stroke="#d0d7de"/>
 <g font-family="-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif" fill="#24292f" font-size="13">
 <text x="22" y="32" fill="#00A650" font-size="19" font-weight="700">Top Languages</text>
-<rect x="22.0000" y="47" width="100.6367" height="9" fill="#3572A5"/><circle cx="26" cy="80" r="4" fill="#3572A5"/><text x="37" y="84">Python 29.1%</text>
-<rect x="122.6367" y="47" width="84.5905" height="9" fill="#f1e05a"/><circle cx="199" cy="80" r="4" fill="#f1e05a"/><text x="210" y="84">JavaScript 24.4%</text>
-<rect x="207.2272" y="47" width="80.6612" height="9" fill="#012456"/><circle cx="26" cy="102" r="4" fill="#012456"/><text x="37" y="106">PowerShell 23.3%</text>
-<rect x="287.8884" y="47" width="43.4783" height="9" fill="#3178c6"/><circle cx="199" cy="102" r="4" fill="#3178c6"/><text x="210" y="106">TypeScript 12.6%</text>
-<rect x="331.3667" y="47" width="14.6379" height="9" fill="#663399"/><circle cx="26" cy="124" r="4" fill="#663399"/><text x="37" y="128">CSS 4.2%</text>
-<rect x="346.0046" y="47" width="21.9954" height="9" fill="#8b949e"/><circle cx="199" cy="124" r="4" fill="#8b949e"/><text x="210" y="128">Other 6.4%</text>
+<rect x="22.0000" y="47" width="100.7282" height="9" fill="#3572A5"/><circle cx="26" cy="80" r="4" fill="#3572A5"/><text x="37" y="84">Python 29.1%</text>
+<rect x="122.7282" y="47" width="84.4405" height="9" fill="#f1e05a"/><circle cx="199" cy="80" r="4" fill="#f1e05a"/><text x="210" y="84">JavaScript 24.4%</text>
+<rect x="207.1687" y="47" width="80.8225" height="9" fill="#012456"/><circle cx="26" cy="102" r="4" fill="#012456"/><text x="37" y="106">PowerShell 23.4%</text>
+<rect x="287.9912" y="47" width="43.2865" height="9" fill="#3178c6"/><circle cx="199" cy="102" r="4" fill="#3178c6"/><text x="210" y="106">TypeScript 12.5%</text>
+<rect x="331.2778" y="47" width="14.5964" height="9" fill="#663399"/><circle cx="26" cy="124" r="4" fill="#663399"/><text x="37" y="128">CSS 4.2%</text>
+<rect x="345.8742" y="47" width="22.1258" height="9" fill="#8b949e"/><circle cx="199" cy="124" r="4" fill="#8b949e"/><text x="210" y="128">Other 6.4%</text>
 </g>
 </svg>
