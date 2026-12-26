@@ -1,6 +1,6 @@
 {
   "v": 1,
-  "at": "2026-12-26T05:41:33.894130+00:00",
+  "at": "2026-12-26T05:53:21.520532+00:00",
   "scope": "图上数据到 2026-12-26；覆盖 2025-12-21 至 2026-12-26；亮暗两图只算一次。",
   "calendar_fingerprint": "d94a22ac090177b2f8c65042ae4763e97dfd4f8fcd4707ce29b00a0b6bde883f",
   "profile_at": "2026-11-21T17:25:48-07:00",
@@ -8,6 +8,6 @@
   "mirror_at": null,
   "pins_at": null,
   "metrics": {"cards": null, "card_list": null, "source_links": 0, "image_kinds": null, "image_files": null, "image_bytes": null, "contribution_days": 194, "coverage_start": "2025-12-21", "longest_streak": 145, "data_through": "2026-12-26", "calendar_days": 371, "last_active": "2026-12-26", "snake_bytes": 197358},
-  "size": {"at": "2026-12-26T05:41:33.900167+00:00", "fingerprint": "5643d9581e3b7e5275a48562df70267d273382ca711d83e713c4b26db275928a", "docs_chars": 1700, "code_lines": 881},
-  "artifacts": [{"at": "2026-11-21T17:25:48-07:00", "kind": "page", "title": "GitHub 个人主页", "status": "completed", "public": "same", "open": {"source": "profile.readme", "href": "https://github.com/wlyaaaaa"}}, {"at": "2026-12-26T05:41:33.894130+00:00", "kind": "svg", "title": "贡献小蛇（图上数据到 2026-12-26）", "status": "completed", "public": "same", "open": {"source": "profile.snake", "href": "https://raw.githubusercontent.com/wlyaaaaa/wlyaaaaa/output/github-contribution-grid-snake.svg"}}]
+  "size": {"at": "2026-12-26T05:53:21.528508+00:00", "fingerprint": "5643d9581e3b7e5275a48562df70267d273382ca711d83e713c4b26db275928a", "docs_chars": 1700, "code_lines": 881},
+  "artifacts": [{"at": "2026-11-21T17:25:48-07:00", "kind": "page", "title": "GitHub 个人主页", "status": "completed", "public": "same", "open": {"source": "profile.readme", "href": "https://github.com/wlyaaaaa"}}, {"at": "2026-12-26T05:53:21.520532+00:00", "kind": "svg", "title": "贡献小蛇（图上数据到 2026-12-26）", "status": "completed", "public": "same", "open": {"source": "profile.snake", "href": "https://raw.githubusercontent.com/wlyaaaaa/wlyaaaaa/output/github-contribution-grid-snake.svg"}}]
 }
