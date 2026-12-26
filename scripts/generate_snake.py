@@ -373,9 +373,21 @@ def write_live_snapshot(path: Path, snapshot: dict) -> None:
         temporary.unlink(missing_ok=True)
 
 
+def _check_output_retry(cmd: list[str], *, cwd: Path, timeout: int, env: dict[str, str],
+                        attempts: int = 3) -> bytes:
+    last_error: subprocess.SubprocessError | None = None
+    for _ in range(attempts):
+        try:
+            return subprocess.check_output(cmd, cwd=cwd, timeout=timeout, stderr=subprocess.DEVNULL, env=env)
+        except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as error:
+            last_error = error
+    assert last_error is not None
+    raise last_error
+
+
 def pinned_repositories(root: Path) -> list:
-    payload = json.loads(subprocess.check_output(
-        ["gh", "api", "graphql", "-f", f"query={PIN_QUERY}"], cwd=root, timeout=25, stderr=subprocess.DEVNULL,
+    payload = json.loads(_check_output_retry(
+        ["gh", "api", "graphql", "-f", f"query={PIN_QUERY}"], cwd=root, timeout=15,
         env=dict(os.environ, GH_PROMPT_DISABLED="1")))
     if payload.get("errors"):
         raise ValueError("GitHub did not return the pinned items")
@@ -395,17 +407,19 @@ def refresh_live(root: Path, output: Path, target: Path) -> bool:
     """Mirror one published output commit and read the public list of pinned repositories."""
     svgs, at, reason = {}, None, ""
     mirror_at, published_files, pins, pins_at = None, None, None, None
-    def git(*args):
-        return subprocess.check_output(
-            ["git", *args], cwd=root, timeout=25, env=dict(os.environ, GIT_TERMINAL_PROMPT="0"),
-            stderr=subprocess.DEVNULL)
+    git_env = dict(os.environ, GIT_TERMINAL_PROMPT="0")
+    def git(*args, retry: bool = False, timeout: int = 25):
+        if retry:
+            return _check_output_retry(["git", *args], cwd=root, timeout=timeout, env=git_env)
+        return subprocess.check_output(["git", *args], cwd=root, timeout=timeout, env=git_env,
+                                       stderr=subprocess.DEVNULL)
 
     try:
         remote = f"https://github.com/{PROFILE_REPO}.git"
-        sha, ref = git("ls-remote", "--refs", remote, OUTPUT_REF).decode().split()
+        sha, ref = git("ls-remote", "--refs", remote, OUTPUT_REF, retry=True, timeout=15).decode().split()
         if ref != OUTPUT_REF or not re.fullmatch(r"[0-9a-f]{40}", sha):
             raise ValueError("Could not resolve the published output commit")
-        git("fetch", "--no-tags", "--no-write-fetch-head", "--no-auto-maintenance", remote, sha)
+        git("fetch", "--no-tags", "--no-write-fetch-head", "--no-auto-maintenance", remote, sha, retry=True, timeout=20)
         at = json.loads(git("show", f"{sha}:live.snapshot.json"))["at"]
         if not isinstance(at, str) or datetime.fromisoformat(at).utcoffset() is None:
             raise ValueError("Published snake generation time is missing")
