@@ -1,5 +1,7 @@
-你好 👋 我是电子雪貂饲养员。<br>
-我在完善我的 [personal agents](https://wly0829.cn/)
+你好 👋 我是吴乐阳（电子雪貂饲养员）。<br>
+我在搭自己的 [Personal Agent](https://wly0829.cn/)（个人智能体），让它帮我收发微信、识别扫描件、管理电脑。
+
+I’m 吴乐阳 (wlyaaaaa), and I’m building a [Personal Agent](https://wly0829.cn/principles/) to send and receive WeChat messages, read scanned documents, and manage my computer.
 
 <p align="center">
   <picture>
