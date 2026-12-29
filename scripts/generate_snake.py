@@ -369,24 +369,68 @@ def live_snapshot(root: Path, svgs: dict[str, str], at: str | None, reason="", *
                 open=dict(source="profile.snake", href="https://raw.githubusercontent.com/wlyaaaaa/wlyaaaaa/output/github-contribution-grid-snake.svg"))] if rows else []))
 
 
-def write_live_snapshot(path: Path, snapshot: dict) -> None:
-    previous = json.loads(path.read_text("utf-8")) if path.exists() else {}
-    if not snapshot.get("mirror_at") and snapshot.get("calendar_fingerprint") and previous.get("calendar_fingerprint") == snapshot["calendar_fingerprint"]:
-        snapshot["at"] = previous["at"]
+def _format_live_snapshot(path: Path, snapshot: dict) -> str:
+    previous: dict = {}
+    if path.exists():
+        try:
+            loaded = json.loads(path.read_text("utf-8"))
+            if isinstance(loaded, dict):
+                previous = loaded
+        except (OSError, UnicodeError, json.JSONDecodeError):
+            previous = {}
+    prev_at = previous.get("at")
+    if (not snapshot.get("mirror_at") and snapshot.get("calendar_fingerprint")
+            and previous.get("calendar_fingerprint") == snapshot["calendar_fingerprint"]
+            and isinstance(prev_at, str) and prev_at):
+        snapshot["at"] = prev_at
         for artifact in snapshot["artifacts"]:
-            if artifact["kind"] == "svg": artifact["at"] = previous["at"]
-    old_size = previous.get("size", {})
-    if all(old_size.get(key) == snapshot["size"][key] for key in ("fingerprint", "docs_chars")):
-        snapshot["size"]["at"] = previous["size"]["at"]
-    path.parent.mkdir(parents=True, exist_ok=True)
-    # One JSON object/array per line keeps the small public receipt easy to review.
-    temporary = path.with_name(f".{path.name}.{os.getpid()}.tmp")
+            if artifact["kind"] == "svg":
+                artifact["at"] = prev_at
+    old_size = previous.get("size")
+    if (isinstance(old_size, dict) and isinstance(old_size.get("at"), str) and old_size.get("at")
+            and all(old_size.get(key) == snapshot["size"][key] for key in ("fingerprint", "docs_chars"))):
+        snapshot["size"]["at"] = old_size["at"]
+    return "{\n" + ",\n".join("  " + json.dumps(k) + ": " + json.dumps(v, ensure_ascii=False)
+                             for k, v in snapshot.items()) + "\n}\n"
+
+
+def _atomic_write_batch(files: list[tuple[Path, str]]) -> None:
+    """Stage all files in their destination dirs, then swap with rollback on failure."""
+    staged: list[tuple[Path, Path, bytes | None]] = []
+    swapped: list[tuple[Path, bytes | None]] = []
     try:
-        temporary.write_text("{\n" + ",\n".join("  " + json.dumps(k) + ": " + json.dumps(v, ensure_ascii=False)
-                             for k, v in snapshot.items()) + "\n}\n", encoding="utf-8")
-        temporary.replace(path)
+        for dest, text in files:
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            backup = dest.read_bytes() if dest.exists() else None
+            tmp = dest.with_name(f".{dest.name}.{os.getpid()}.{len(staged)}.tmp")
+            tmp.write_text(text, encoding="utf-8", newline="\n")
+            staged.append((dest, tmp, backup))
+        for dest, tmp, backup in staged:
+            tmp.replace(dest)
+            swapped.append((dest, backup))
+    except OSError:
+        for dest, backup in reversed(swapped):
+            try:
+                if backup is None:
+                    dest.unlink(missing_ok=True)
+                else:
+                    rb = dest.with_name(f".{dest.name}.{os.getpid()}.rollback.tmp")
+                    try:
+                        rb.write_bytes(backup)
+                        rb.replace(dest)
+                    finally:
+                        rb.unlink(missing_ok=True)
+            except OSError:
+                pass
+        raise
     finally:
-        temporary.unlink(missing_ok=True)
+        for _, tmp, _ in staged:
+            tmp.unlink(missing_ok=True)
+
+
+def write_live_snapshot(path: Path, snapshot: dict) -> None:
+    text = _format_live_snapshot(path, snapshot)
+    _atomic_write_batch([(path, text)])
 
 
 def _check_output_retry(cmd: list[str], *, cwd: Path, timeout: int, env: dict[str, str],
@@ -463,11 +507,12 @@ def refresh_live(root: Path, output: Path, target: Path) -> bool:
     except (ET.ParseError, ValueError) as error:
         print(f"贡献图核对失败（{type(error).__name__}）。")
         return False
-    output.mkdir(parents=True, exist_ok=True)
+    batch: list[tuple[Path, str]] = []
     for theme, svg in svgs.items():
         name = "github-contribution-grid-snake" + ("-dark" if theme == "dark" else "") + ".svg"
-        (output / name).write_text(svg, encoding="utf-8", newline="\n")
-    write_live_snapshot(target, snapshot)
+        batch.append((output / name, svg))
+    batch.append((target, _format_live_snapshot(target, snapshot)))
+    _atomic_write_batch(batch)
     if mirror_at:
         print(f"GitHub output {sha}，生成于 {at}，本机取到 {mirror_at}")
     return bool(svgs) and published_files is not None and pins is not None

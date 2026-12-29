@@ -242,6 +242,56 @@ class SvgTests(unittest.TestCase):
         self.assertLessEqual(float(head.get('width')), 12)
         self.assertLessEqual(float(head.get('height')), 12)
 
+    def test_write_live_snapshot_recovers_from_corrupt_or_null_size_previous(self) -> None:
+        import json
+        import tempfile
+        from pathlib import Path
+        from scripts.generate_snake import write_live_snapshot
+
+        with tempfile.TemporaryDirectory() as tmp:
+            snap_path = Path(tmp) / "live.snapshot.json"
+            sample = {
+                "v": 1,
+                "at": "2026-12-30T00:00:00+00:00",
+                "calendar_fingerprint": "abc",
+                "size": {"at": "2026-12-30T00:00:00+00:00", "fingerprint": "fp", "docs_chars": 10, "code_lines": 5},
+                "artifacts": [{"kind": "svg", "at": "2026-12-30T00:00:00+00:00"}],
+            }
+            for bad in ('{"v":1,', '{"size":null}', 'null'):
+                snap_path.write_text(bad, encoding="utf-8")
+                write_live_snapshot(snap_path, json.loads(json.dumps(sample)))
+                written = json.loads(snap_path.read_text(encoding="utf-8"))
+                self.assertEqual(written["size"]["fingerprint"], "fp")
+
+    def test_atomic_write_batch_rolls_back_light_svg_when_dark_replace_fails(self) -> None:
+        import tempfile
+        from pathlib import Path
+        from unittest.mock import patch
+        from scripts.generate_snake import _atomic_write_batch
+
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            light = out / "github-contribution-grid-snake.svg"
+            dark = out / "github-contribution-grid-snake-dark.svg"
+            snap = out / "live.snapshot.json"
+            light.write_text("OLD-LIGHT", encoding="utf-8")
+            dark.write_text("OLD-DARK", encoding="utf-8")
+            snap.write_text('{"old":true}', encoding="utf-8")
+            real_replace = Path.replace
+
+            def fail_dark(self_path: Path, target: Path):
+                if target == dark:
+                    raise PermissionError("dark is read-only")
+                return real_replace(self_path, target)
+
+            with patch.object(Path, "replace", fail_dark):
+                with self.assertRaises(PermissionError):
+                    _atomic_write_batch([(light, "NEW-LIGHT"), (dark, "NEW-DARK"), (snap, '{"new":true}')])
+            self.assertEqual(light.read_text(encoding="utf-8"), "OLD-LIGHT")
+            self.assertEqual(dark.read_text(encoding="utf-8"), "OLD-DARK")
+            self.assertEqual(snap.read_text(encoding="utf-8"), '{"old":true}')
+            self.assertEqual(list(out.glob("*.tmp")), [])
+
 
 if __name__ == "__main__":
     unittest.main()
