@@ -7,12 +7,14 @@ import argparse
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
 import hashlib
+from http.client import IncompleteRead
 import json
 import math
 import os
 from pathlib import Path
 import re
 import subprocess
+import time
 import urllib.error
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -114,18 +116,32 @@ def parse_calendar(payload: dict) -> Calendar:
     return Calendar(tuple(days), len(weeks))
 
 
-def _query_calendar(login: str, token: str, start: str | None = None,
-                    end: str | None = None) -> dict:
+def query_github(query: str, variables: dict, token: str, user_agent: str) -> dict:
+    """Retry read-only GraphQL requests after transport failures or GitHub 5xx responses."""
     request = urllib.request.Request(
         "https://api.github.com/graphql",
-        data=json.dumps({"query": QUERY, "variables": {
-            "login": login, "from": start, "to": end,
-        }}).encode(),
+        data=json.dumps({"query": query, "variables": variables}).encode(),
         headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json",
-                 "User-Agent": "github-profile-timeline-snake"},
+                 "User-Agent": user_agent},
     )
-    with urllib.request.urlopen(request, timeout=45) as response:
-        payload = json.load(response)
+    for delay in (1, 2, None):
+        try:
+            with urllib.request.urlopen(request, timeout=45) as response:
+                return json.load(response)
+        except (urllib.error.URLError, TimeoutError, ConnectionError, IncompleteRead) as error:
+            if isinstance(error, urllib.error.HTTPError):
+                error.close()
+                if not 500 <= error.code < 600:
+                    raise
+            if delay is None:
+                raise
+            time.sleep(delay)
+
+
+def _query_calendar(login: str, token: str, start: str | None = None,
+                    end: str | None = None) -> dict:
+    payload = query_github(QUERY, {"login": login, "from": start, "to": end},
+                           token, "github-profile-timeline-snake")
     parse_calendar(payload)
     return payload
 
@@ -462,13 +478,14 @@ def main() -> int:
     parser.add_argument("--user", default=os.environ.get("GITHUB_REPOSITORY_OWNER"))
     parser.add_argument("--input-json", type=Path, help="Replay a saved GraphQL response offline.")
     parser.add_argument("--output-dir", type=Path, default=Path("dist"))
-    parser.add_argument("--live-output", type=Path, help="Write the small public live-project receipt.")
+    parser.add_argument("--live-output", type=Path, help="Snapshot path (defaults to OUTPUT_DIR/live.snapshot.json for --refresh-live).")
     parser.add_argument("--refresh-live", action="store_true", help="Refresh from published SVGs; never regenerate the animation.")
     args = parser.parse_args()
     try:
         root = Path(__file__).resolve().parents[1]
         if args.refresh_live:
-            return 0 if refresh_live(root, args.output_dir, args.live_output or root / "docs/live.snapshot.json") else 1
+            target = args.live_output or args.output_dir / "live.snapshot.json"
+            return 0 if refresh_live(root, args.output_dir, target) else 1
         if args.input_json:
             payload = json.loads(args.input_json.read_text(encoding="utf-8"))
         else:
@@ -487,7 +504,7 @@ def main() -> int:
             write_live_snapshot(args.live_output, live_snapshot(root, results, datetime.now(timezone.utc).isoformat()))
         print(json.dumps(metrics(calendar, plan), ensure_ascii=False))
         return 0
-    except (ValueError, KeyError, OSError, urllib.error.URLError) as error:
+    except (ValueError, KeyError, OSError, IncompleteRead) as error:
         parser.exit(1, f"Contribution snake generation failed: {error}\n")
 
 

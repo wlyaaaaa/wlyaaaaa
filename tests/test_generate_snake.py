@@ -1,9 +1,11 @@
 from datetime import date, timedelta
+from io import BytesIO
 from pathlib import Path
 import json
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import call, patch
+from urllib.error import HTTPError, URLError
 import xml.etree.ElementTree as ET
 
 from scripts.generate_snake import (
@@ -34,6 +36,24 @@ def response(value: Calendar) -> dict:
 
 
 class DataTests(unittest.TestCase):
+    def test_calendar_retries_disconnect_and_server_error_with_backoff(self):
+        payload = response(calendar([[1]]))
+        data = json.dumps(payload).encode()
+        with patch("urllib.request.urlopen", side_effect=[
+            URLError("connection reset"), HTTPError("", 503, "Unavailable", {}, None),
+            BytesIO(data), BytesIO(data),
+        ]), patch("time.sleep") as sleep:
+            self.assertEqual(fetch_calendar("example", "test-token"), payload)
+        self.assertEqual(sleep.call_args_list, [call(1), call(2)])
+
+    def test_calendar_fails_immediately_on_forbidden_and_stops_after_three_timeouts(self):
+        for error, attempts in [(HTTPError("", 403, "Forbidden", {}, None), 1), (TimeoutError(), 3)]:
+            with self.subTest(error=error), patch("time.sleep") as sleep:
+                with patch("urllib.request.urlopen", side_effect=error) as send, self.assertRaises(type(error)):
+                    fetch_calendar("example", "test-token")
+                self.assertEqual(send.call_count, attempts)
+                self.assertEqual(sleep.call_count, attempts - 1)
+
     def test_live_summary_counts_days_once_and_breaks_on_missing_dates(self):
         svg = '<svg>' + ''.join(f'<rect data-date="{day}" data-level="{level}"/>' for day, level in
               [("2026-11-01", 1), ("2026-11-02", 4), ("2026-11-03", 0), ("2026-11-04", 1), ("2026-11-06", 2)]) + '</svg>'

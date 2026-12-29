@@ -1,17 +1,34 @@
 from collections import Counter
+from io import BytesIO
+import json
 from pathlib import Path
 import sys
 import unittest
+from unittest.mock import patch
 from xml.etree import ElementTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from generate_profile_cards import GREEN, THEMES, languages_card, stats_card
+from generate_profile_cards import GREEN, THEMES, languages_card, repository_totals, stats_card
 
 
 SVG = "{http://www.w3.org/2000/svg}"
 
 
 class ProfileCardsTest(unittest.TestCase):
+    def test_retries_only_the_interrupted_repository_page(self):
+        def page(stars, cursor):
+            repos = {"totalCount": 2, "pageInfo": {"hasNextPage": bool(cursor), "endCursor": cursor},
+                     "nodes": [{"stargazerCount": stars, "forkCount": 1, "languages": None}]}
+            return BytesIO(json.dumps({"data": {"user": {"repositories": repos}}}).encode())
+
+        with patch("urllib.request.urlopen", side_effect=[
+            page(3, "next"), TimeoutError(), page(5, None),
+        ]) as send, patch("time.sleep") as sleep:
+            self.assertEqual(repository_totals("example", "test-token")[:3], (2, 8, 2))
+        self.assertEqual([json.loads(c.args[0].data)["variables"]["cursor"]
+                          for c in send.call_args_list], [None, "next", "next"])
+        sleep.assert_called_once_with(1)
+
     def test_stats_render_counts_and_green_accents_in_both_themes(self):
         for theme in THEMES.values():
             root = ElementTree.fromstring(stats_card(22502, 38, 23, 4, theme))

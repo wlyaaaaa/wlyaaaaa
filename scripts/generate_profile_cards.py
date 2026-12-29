@@ -2,13 +2,11 @@
 
 from collections import Counter
 from html import escape
-import json
 import os
 from pathlib import Path
 import sys
-from urllib.request import Request, urlopen
 
-from generate_snake import fetch_calendar, parse_calendar
+from generate_snake import fetch_calendar, parse_calendar, query_github
 
 
 REPOSITORIES = """query($login: String!, $cursor: String) {
@@ -40,16 +38,8 @@ def repository_totals(login, token):
     stars = forks = 0
     cursor = None
     while True:
-        request = Request(
-            "https://api.github.com/graphql",
-            data=json.dumps({"query": REPOSITORIES, "variables": {
-                "login": login, "cursor": cursor,
-            }}).encode(),
-            headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json",
-                     "User-Agent": "github-profile-cards"},
-        )
-        with urlopen(request, timeout=45) as response:
-            payload = json.load(response)
+        payload = query_github(REPOSITORIES, {"login": login, "cursor": cursor},
+                               token, "github-profile-cards")
         if payload.get("errors"):
             raise ValueError("GitHub GraphQL could not read public repositories")
         repositories = payload["data"]["user"]["repositories"]
