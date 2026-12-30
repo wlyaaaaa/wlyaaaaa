@@ -1,13 +1,13 @@
 {
   "v": 1,
-  "at": "2026-12-29T18:13:04.454322+00:00",
-  "scope": "图上数据到 2026-12-29；覆盖 2025-12-28 至 2026-12-29；亮暗两图只算一次。",
-  "calendar_fingerprint": "c15c2cca0e411b12af0d803e3be286e5b4857daffe55a15d2f5f8af6afd86591",
+  "at": "2026-12-30T06:27:14.438601+00:00",
+  "scope": "图上数据到 2026-12-30；覆盖 2025-12-28 至 2026-12-30；亮暗两图只算一次。",
+  "calendar_fingerprint": "ebd0699e3d9277e9246373531cb6171b208c2db7087ec26a42aeb80e7925ce0f",
   "profile_at": "2026-12-29T07:56:17+08:00",
   "profile_scope": "主页正文来自 README；置顶来自 GitHub，配图按正文引用汇总。",
   "mirror_at": null,
   "pins_at": null,
-  "metrics": {"cards": null, "card_list": null, "source_links": 0, "image_kinds": null, "image_files": null, "image_bytes": null, "contribution_days": 197, "coverage_start": "2025-12-28", "longest_streak": 148, "data_through": "2026-12-29", "calendar_days": 367, "last_active": "2026-12-29", "snake_bytes": 197288},
-  "size": {"at": "2026-12-29T18:13:04.464901+00:00", "fingerprint": "d72460603e215d2e97fa066bcba7ed4f3fd9fb1b52f2585a65f8810f6a059ae0", "docs_chars": 1916, "code_lines": 1020},
-  "artifacts": [{"at": "2026-12-29T07:56:17+08:00", "kind": "page", "title": "GitHub 个人主页", "status": "completed", "public": "same", "open": {"source": "profile.readme", "href": "https://github.com/wlyaaaaa"}}, {"at": "2026-12-29T18:13:04.454322+00:00", "kind": "svg", "title": "贡献小蛇（图上数据到 2026-12-29）", "status": "completed", "public": "same", "open": {"source": "profile.snake", "href": "https://raw.githubusercontent.com/wlyaaaaa/wlyaaaaa/output/github-contribution-grid-snake.svg"}}]
+  "metrics": {"cards": null, "card_list": null, "source_links": 0, "image_kinds": null, "image_files": null, "image_bytes": null, "contribution_days": 198, "coverage_start": "2025-12-28", "longest_streak": 149, "data_through": "2026-12-30", "calendar_days": 368, "last_active": "2026-12-30", "snake_bytes": 198400},
+  "size": {"at": "2026-12-30T06:27:14.448991+00:00", "fingerprint": "d72460603e215d2e97fa066bcba7ed4f3fd9fb1b52f2585a65f8810f6a059ae0", "docs_chars": 1916, "code_lines": 1020},
+  "artifacts": [{"at": "2026-12-29T07:56:17+08:00", "kind": "page", "title": "GitHub 个人主页", "status": "completed", "public": "same", "open": {"source": "profile.readme", "href": "https://github.com/wlyaaaaa"}}, {"at": "2026-12-30T06:27:14.438601+00:00", "kind": "svg", "title": "贡献小蛇（图上数据到 2026-12-30）", "status": "completed", "public": "same", "open": {"source": "profile.snake", "href": "https://raw.githubusercontent.com/wlyaaaaa/wlyaaaaa/output/github-contribution-grid-snake.svg"}}]
 }
